@@ -1,6 +1,6 @@
 # Event-driven order processing
 
-[System design and case studies](README.md) · [Engineering Lab](../../README.md)
+[.NET Engineering Lab](../../README.md) · Hypothetical design
 
 Accept an order even when email, analytics or the search projection is slow. Clients need an authoritative accepted or rejected response. Fulfillment and read models may advance later, within an explicit lag target. Participants own their writes and exchanges can be duplicated.
 
@@ -20,8 +20,8 @@ A relay can restart after publication. Deduplication protects transactional cons
 
 Polling is relatively easy to operate with a partial index on pending rows. Change-data capture can reduce polling load and provides a log-derived source, while adding connector, permissions, retention and recovery requirements. A read model rebuilt by replay needs sufficient event retention or a snapshot procedure. [Run the PostgreSQL lab](../distributed-systems/outbox.md) to observe the acknowledgement gap.
 
-## Interview discussion
+## Operational limits
 
-**The broker preserves partition order. Why would the projection still need a version?** Parallel handling, dead-letter replay and redelivery can change application order. Version checks let consumers detect stale updates and gaps under the delivery behavior they actually allow.
+Partition ordering governs delivery within the broker’s contract. Parallel processing and quarantine replay can still reorder application of events. Use aggregate versions to detect stale updates and gaps.
 
 [Transactional outbox example](https://learn.microsoft.com/en-us/azure/architecture/databases/guide/transactional-outbox-cosmos) · [Publisher-subscriber pattern](https://learn.microsoft.com/en-us/azure/architecture/patterns/publisher-subscriber)

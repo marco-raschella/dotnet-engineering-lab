@@ -1,53 +1,43 @@
 # .NET Engineering Lab
 
-A practical reference for senior .NET engineers and software architects. Work through the problems in code, reproduce the failures, and use the design notes to explain where each solution stops being a good fit. The repository targets **.NET 10 and C# 14** and is maintained by Marco Raschella.
+[![Build and test](https://github.com/marco-raschella/dotnet-engineering-lab/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/marco-raschella/dotnet-engineering-lab/actions/workflows/ci.yml?query=branch%3Amain)
 
-## Technical index
+Practical .NET engineering experiments, architectural patterns, performance benchmarks and distributed system designs by **Marco Raschella**, Senior .NET Software Engineer. The examples show how design decisions hold up under stale writes, duplicate delivery, overload and allocation pressure.
 
-| Area | Start with | Engineering question |
-| --- | --- | --- |
-| [C# language and internals](docs/csharp/README.md) | [Record equality and dictionary keys](docs/csharp/equality.md) | Which parts of a key can change once it enters a hash table? |
-| [CLR, memory and performance](docs/performance/README.md) | [Parsing, spans and allocations](docs/performance/frame-parsing.md) | Will allocating fewer objects matter for this workload? |
-| [Asynchrony and concurrency](docs/concurrency/README.md) | [Bounded work with channels](docs/concurrency/bounded-work.md) | Where should overload show up when producers exceed consumer capacity? |
-| [ASP.NET Core and Web APIs](docs/web-apis/README.md) | [Conditional writes and problem details](docs/web-apis/conditional-writes.md) | How does a client learn that its version is stale? |
-| [Entity Framework Core](docs/ef-core/README.md) | [Optimistic concurrency and rollback](docs/ef-core/optimistic-concurrency.md) | What happens to the rest of a batch when one row conflicts? |
-| [Architecture and design patterns](docs/architecture/README.md) | [Booking invariants and boundaries](docs/architecture/booking-boundaries.md) | Which rules belong in the domain, and which belong at a transaction boundary? |
-| [Distributed systems and microservices](docs/distributed-systems/README.md) | [Transactional outbox and idempotent consumption](docs/distributed-systems/outbox.md) | What happens if delivery succeeds and the relay fails before marking it? |
-| [System design and case studies](docs/system-design/README.md) | [High-concurrency booking](docs/system-design/booking.md) | Where should correctness live when one event becomes a hot key? |
-| [Algorithms and data structures](docs/algorithms/README.md) | [Peak occupancy with a sweep line](docs/algorithms/peak-occupancy.md) | How should simultaneous arrivals and departures be ordered? |
+## Selected engineering implementations
 
-## Featured examples
-
-- **A booking API with competing clients.** Start with the domain invariant, then use an HTTP precondition to prevent a stale write. Integration tests exercise concurrent requests, weak validators and capacity conflicts. [API walkthrough](docs/web-apis/conditional-writes.md)
-- **Inventory allocation against a real relational provider.** Two contexts read the same stock row. The stale batch rolls back, and a retry reevaluates availability using current state. [EF Core walkthrough](docs/ef-core/optimistic-concurrency.md)
-- **A PostgreSQL-backed outbox.** Record an order and event atomically, then replay a delivery after a simulated acknowledgement failure. Testcontainers exercises transaction rollback and durable deduplication. [Messaging walkthrough](docs/distributed-systems/outbox.md)
-- **A parser benchmark with matching semantics.** Compare splitting strings with scanning spans across valid and invalid inputs. BenchmarkDotNet records timings and managed allocations on your machine. [Benchmark walkthrough](docs/performance/frame-parsing.md)
+| Implementation | What it demonstrates |
+| --- | --- |
+| [Booking invariants and boundaries](docs/architecture/booking-boundaries.md) | Keep capacity rules in the domain and serialize writes per booking. |
+| [Conditional writes in ASP.NET Core](docs/web-apis/conditional-writes.md) | Prevent competing clients from overwriting state using strong ETags and atomic precondition checks. |
+| [Optimistic concurrency in EF Core](docs/ef-core/optimistic-concurrency.md) | Roll back a stale batch and reevaluate the command against current stock. |
+| [PostgreSQL transactional outbox](docs/distributed-systems/outbox.md) | Commit an order with its event and replay a delivery without duplicating the receipt. |
+| [Bounded asynchronous work](docs/concurrency/bounded-work.md) | Apply backpressure with channels and coordinate cancellation across workers. |
+| [Frame parsing benchmark](docs/performance/frame-parsing.md) | Compare elapsed time and managed allocations for string splitting and span slicing. |
+| [Tenant-scoped reservation keys](docs/csharp/equality.md) | Preserve lookup correctness with immutable composite keys and intentional equality. |
+| [Peak occupancy from reservation intervals](docs/algorithms/peak-occupancy.md) | Compute historical capacity demand without counting simultaneous departures and arrivals twice. |
 
 ## Architectural case studies
 
-The studies are illustrative engineering designs. Their constraints and examples are hypothetical.
+These hypothetical designs state their assumptions, compare alternatives and describe recovery when a dependency fails.
 
-| Case | Decision under review |
+| Case study | Design decision |
 | --- | --- |
-| [Distributed wallet and transaction processing](docs/system-design/wallet.md) | Ledger consistency, replay and reconciliation |
-| [Event-driven order processing](docs/system-design/orders.md) | Outbox delivery, ordering and projection lag |
-| [High-concurrency booking](docs/system-design/booking.md) | Capacity invariants, holds and contention |
-| [Reliable background jobs](docs/system-design/jobs.md) | Leases, stale workers and side effects |
-| [Distributed caching](docs/system-design/caching.md) | Staleness, invalidation and hot keys |
-| [Eventual consistency and distributed transactions](docs/system-design/consistency.md) | Saga compensation and unknown outcomes |
-| [Resilient microservices](docs/system-design/resilience.md) | Deadlines, retries and load isolation |
-| [Scalable API design](docs/system-design/scalable-api.md) | Pagination, overload and retryable writes |
+| [High-concurrency booking](docs/system-design/booking.md) | Preserve capacity across competing holds, expiry and confirmation. |
+| [Event-driven order processing](docs/system-design/orders.md) | Set delivery and ordering guarantees for a broker-backed projection. |
+| [Inventory and payment saga](docs/system-design/consistency.md) | Persist uncertain outcomes and reconcile before finalizing compensation. |
+| [Reliable background jobs](docs/system-design/jobs.md) | Recover expired leases while preventing duplicate side effects. |
+| [Distributed caching](docs/system-design/caching.md) | Handle stale refills and bound origin load during a cache outage. |
+| [Resilient service calls](docs/system-design/resilience.md) | Allocate deadlines and concurrency across required and optional dependencies. |
+| [Wallet and transaction processing](docs/system-design/wallet.md) | Preserve balanced ledger entries and recover from uncertain settlement. |
 
-## Recommended learning path
+## Technologies and engineering practices
 
-1. Trace **correctness within one process** using [equality](docs/csharp/equality.md), [booking rules](docs/architecture/booking-boundaries.md) and the [occupancy sweep](docs/algorithms/peak-occupancy.md).
-2. Study **capacity and cost** with [bounded channels](docs/concurrency/bounded-work.md) and the [parser benchmark](docs/performance/frame-parsing.md).
-3. Follow **a write across boundaries** using [HTTP preconditions](docs/web-apis/conditional-writes.md), [database concurrency](docs/ef-core/optimistic-concurrency.md) and [event delivery](docs/distributed-systems/outbox.md).
-4. Practice **design review** with the [case studies](docs/system-design/README.md). State an invariant, walk through a specific failure, and name the measurements that would change your choice.
+.NET 10, C# 14, ASP.NET Core Minimal APIs, EF Core with SQLite, and PostgreSQL with Npgsql. xUnit covers domain rules, HTTP contracts, relational rollback and message replay. Testcontainers runs the PostgreSQL tests against a real database. BenchmarkDotNet compares equivalent parser workloads, and GitHub Actions checks documentation links, locked dependencies, the Release build and all test suites.
 
-## Getting started
+## Run and test
 
-Install the [.NET 10 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/10.0). Start a [Docker-compatible runtime](https://dotnet.testcontainers.org/) for the PostgreSQL tests and messaging demo. Python 3.9 or later is used for the documentation link check.
+Use the [.NET 10 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/10.0), Python 3.9 or newer and a running Docker-compatible engine for the PostgreSQL tests. From the repository root, run:
 
 ```bash
 dotnet restore EngineeringLab.slnx --locked-mode
@@ -56,7 +46,7 @@ dotnet test EngineeringLab.slnx -c Release --no-build --no-restore
 python3 scripts/check_links.py
 ```
 
-Run the [unit](tests/EngineeringLab.UnitTests/) and [HTTP/SQLite integration](tests/EngineeringLab.IntegrationTests/) suites individually when working without Docker. The [PostgreSQL suite](tests/EngineeringLab.PostgresTests/) starts its own container and uses an ephemeral host port.
+The PostgreSQL suite starts its own container on an ephemeral host port. Without a container engine, run the [unit](tests/EngineeringLab.UnitTests/) and [HTTP and SQLite integration](tests/EngineeringLab.IntegrationTests/) projects individually with `dotnet test`.
 
 ```bash
 dotnet run --project src/EngineeringLab.Demos -- channels
@@ -64,27 +54,12 @@ dotnet run --project src/EngineeringLab.Api -- --urls http://127.0.0.1:5080
 dotnet run -c Release --project benchmarks/EngineeringLab.Benchmarks -- --filter '*FrameParsingBenchmarks*'
 ```
 
-The console demo accepts `equality`, `parsing`, `channels`, `booking`, `ef` and `occupancy`. See the [messaging setup](docs/distributed-systems/outbox.md#run-the-lab) for the PostgreSQL demo and the [API walkthrough](docs/web-apis/conditional-writes.md#run-the-lab) for requests to try.
-
-## Repository layout
-
-| Path | Contents |
-| --- | --- |
-| [docs/](docs/) | Study notes, interview questions and architectural case studies |
-| [src/](src/) | Domain examples, console entry points, Minimal API, EF Core and PostgreSQL |
-| [tests/](tests/) | xUnit tests using in-process HTTP, SQLite and containerized PostgreSQL |
-| [benchmarks/](benchmarks/) | BenchmarkDotNet experiments |
-| [scripts/](scripts/) | Markdown navigation checks |
-| [.github/workflows/](.github/workflows/) | Build and verification on GitHub Actions |
-
-For repository conventions, see [AGENTS.md](AGENTS.md). The project uses the [MIT License](LICENSE).
-
-## Primary references
-
-- [C# language reference](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/) and [.NET runtime source](https://github.com/dotnet/runtime)
-- [ASP.NET Core 10](https://learn.microsoft.com/en-us/aspnet/core/?view=aspnetcore-10.0) and [EF Core](https://learn.microsoft.com/en-us/ef/core/)
-- [PostgreSQL 17](https://www.postgresql.org/docs/17/) and [Azure Architecture Center patterns](https://learn.microsoft.com/en-us/azure/architecture/patterns/)
+See the [booking API requests](docs/web-apis/conditional-writes.md#run-the-lab) and the [PostgreSQL messaging setup](docs/distributed-systems/outbox.md#run-the-lab) for complete examples. Measure benchmarks on your own machine and record the runtime, platform and workload when sharing results.
 
 ## Author
 
-**Marco Raschella**, Senior .NET Software Engineer. [Website](https://marcoraschella.com) · [LinkedIn](https://www.linkedin.com/in/marco-raschella/) · [GitHub](https://github.com/marco-raschella)
+**Marco Raschella**, Senior .NET Software Engineer
+
+[Website](https://marcoraschella.com) · [LinkedIn](https://www.linkedin.com/in/marco-raschella/) · [GitHub](https://github.com/marco-raschella)
+
+[MIT License](LICENSE)

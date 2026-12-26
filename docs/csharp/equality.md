@@ -1,6 +1,6 @@
 # Record equality and dictionary keys
 
-[C# language and internals](README.md) · [Engineering Lab](../../README.md)
+[.NET Engineering Lab](../../README.md)
 
 A reservation reference is unique inside its tenant. A dictionary keyed by the reference alone can send one tenant's lookup to another tenant's reservation. Use both values in an immutable key and make the comparison policy explicit.
 
@@ -24,10 +24,8 @@ dotnet run --project src/EngineeringLab.Demos -- equality
 
 [Core tests](../../tests/EngineeringLab.UnitTests/CoreTests.cs) exercise independent string instances, equal hash codes and tenant isolation.
 
-## Interview discussion
+## Trade-offs and limitations
 
-**A team designs `record CacheKey(string Tenant, string[] Scopes)`. Why do two requests with identical scope text miss each other's entries?** The independently allocated arrays have different identities. Decide whether scope order and duplicates matter, canonicalize accordingly, and make structural comparisons and hash generation follow the same policy.
-
-**Can we persist `GetHashCode()` to route a key consistently across nodes?** The runtime may change the hash implementation and string hashes can vary across processes. Define a stable encoding and choose a separately specified partitioning strategy with a migration plan.
+If a key includes a collection such as authorization scopes, define whether order and duplicates affect identity. Canonicalize or use a comparer that applies the same structural policy to equality and hashing. For routing across processes, specify a stable encoding and partitioning algorithm independently of `GetHashCode()`.
 
 [Records](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/record) · [Equality comparisons](https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/expressions/equality) · [GetHashCode guidance](https://learn.microsoft.com/en-us/dotnet/api/system.object.gethashcode?view=net-10.0)

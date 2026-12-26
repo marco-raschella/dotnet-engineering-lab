@@ -1,6 +1,6 @@
 # Distributed wallet and transaction processing
 
-[System design and case studies](README.md) · [Engineering Lab](../../README.md)
+[.NET Engineering Lab](../../README.md) · Hypothetical design
 
 Design an internal wallet with one currency per account, no overdrafts and a history that can be reconciled. Assume authoritative transfer processing starts in one relational database. A transfer must post equal debit and credit amounts in the same currency and return a stable outcome for a repeated command.
 
@@ -16,10 +16,8 @@ If accounts later move to independent ledgers, use an explicit transfer state wi
 
 A single ledger simplifies atomicity and reconciliation but concentrates write load. Partition first by an invariant-aligned boundary, such as an independent tenant or ledger. Cross-partition transfers introduce clearing balances, longer completion times and recovery obligations. Track journal-to-balance drift, pending transfer age, unexplained provider settlements and deadlock retries.
 
-## Interview discussion
+## Operational limits
 
-**A read replica shows sufficient funds. Can the API use it to approve a debit?** Replica freshness can help the display. Approval belongs on the authoritative ledger under an atomic predicate or a locking transaction. A cached or lagged value permits two requests to spend the same balance.
-
-**Which data would an operator need to recover from a payment timeout?** The original command and provider references, the durable state transition history, the amount and currency, and a way to query or reconcile the provider outcome. Reprocess by command identity, preserving links from any corrective entries to the original transfer.
+Approve spending on the authoritative ledger. Use replicas for display where their lag is acceptable. For uncertain settlements, retain command and provider references, amount, currency and transition history so operators can reconcile the result and link any corrective entries.
 
 [PostgreSQL transaction isolation](https://www.postgresql.org/docs/17/transaction-iso.html) · [PostgreSQL constraints](https://www.postgresql.org/docs/17/ddl-constraints.html) · [Compensating transaction pattern](https://learn.microsoft.com/en-us/azure/architecture/patterns/compensating-transaction)

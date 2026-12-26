@@ -1,6 +1,6 @@
 # Booking invariants and boundaries
 
-[Software architecture and design patterns](README.md) · [Engineering Lab](../../README.md)
+[.NET Engineering Lab](../../README.md)
 
 The [booking model](../../src/EngineeringLab.Core/Bookings/Booking.cs) owns one rule: reserved seats stay between zero and capacity. It rejects nonpositive requests and preserves state when it cannot satisfy a valid request. Checking against remaining capacity avoids overflowing an addition when a client submits a large value.
 
@@ -24,10 +24,8 @@ dotnet run --project src/EngineeringLab.Demos -- booking
 
 [Unit tests](../../tests/EngineeringLab.UnitTests/CoreTests.cs) check rejection, exact capacity and large input. [HTTP tests](../../tests/EngineeringLab.IntegrationTests/BookingApiTests.cs) exercise the in-process concurrency boundary.
 
-## Interview discussion
+## Trade-offs and limitations
 
-**Would adding a repository interface make this safe to scale horizontally?** The deciding contract is atomic validation and mutation at a shared write boundary. A repository interface can support that contract if its implementation preserves it. Independent load and save calls can still interleave.
-
-**Should the store emit a message from inside the lock?** A synchronous remote publish couples booking availability to a dependency and still leaves a gap between the commit and network call. A database-backed design can persist the transition and an outbox record together. The consumer then handles retries using a durable event identity.
+Any persistence abstraction used by multiple API instances must expose an atomic reservation operation. Separate load and save calls can interleave. To notify other services, commit the booking transition and an [outbox record](../distributed-systems/outbox.md) together and publish after the commit.
 
 [Design a domain model](https://learn.microsoft.com/en-us/dotnet/architecture/microservices/microservice-ddd-cqrs-patterns/ddd-oriented-microservice) · [C# lock statement](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/statements/lock)

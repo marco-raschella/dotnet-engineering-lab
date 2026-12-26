@@ -1,6 +1,6 @@
 # Parsing, spans and allocations
 
-[CLR, memory and performance](README.md) · [Engineering Lab](../../README.md)
+[.NET Engineering Lab](../../README.md)
 
 Suppose a collector reads many short frames of the form `sequence|bytes`. The input is already a managed string. The [two parsers](../../src/EngineeringLab.Core/Performance/FrameParser.cs) accept the same ASCII decimal fields, reject overflow and clear output when parsing fails. Tests cover malformed input and the numeric boundary so the benchmark compares equivalent work.
 
@@ -21,12 +21,10 @@ dotnet run -c Release --project benchmarks/EngineeringLab.Benchmarks -- --filter
 
 [The benchmark](../../benchmarks/EngineeringLab.Benchmarks/Program.cs) supplies short, wide and invalid frames with input setup outside the measurement. Compare allocations and elapsed time for each pair and record the runtime and platform if you publish numbers. Add `--job Dry` for a harness check.
 
-## Trade-offs and interview discussion
+## Trade-offs and limitations
 
-**Why keep the split implementation?** It is a clear baseline for small inputs or cold paths. Span slicing pays off when fields can be consumed as views and a meaningful share of total cost is parsing or allocation. A UTF-8 protocol might benefit from parsing bytes directly, which changes the benchmark boundary and needs a new baseline.
+Splitting is a readable baseline for cold paths. Span slicing is worth measuring when parsing or allocation accounts for a meaningful share of total cost. Parsing UTF-8 directly would move the benchmark boundary and require a matching baseline.
 
-**A pooled buffer is passed through an async queue. Why can the consumer read the next request's bytes?** A memory view and an ownership lease are separate. Returning the array to the pool lets the next renter overwrite it. Transfer ownership explicitly or copy the payload before returning the buffer.
-
-**Would adding `ArrayPool<T>` help this span parser?** The string already owns the storage and the parser retains no view after returning. Pooling adds a lease and cleanup obligations without providing a needed buffer in this case.
+Pooling offers little here because the string already owns the input and the parser returns only integers. A pooled buffer passed across an asynchronous boundary needs an ownership transfer or a copy before the buffer is returned.
 
 [GC fundamentals](https://learn.microsoft.com/en-us/dotnet/standard/garbage-collection/fundamentals) · [Span and memory guidelines](https://learn.microsoft.com/en-us/dotnet/standard/memory-and-spans/memory-t-usage-guidelines) · [.NET 10 ReadOnlySpan source](https://github.com/dotnet/runtime/blob/v10.0.0/src/libraries/System.Private.CoreLib/src/System/ReadOnlySpan.cs) · [BenchmarkDotNet diagnosers](https://benchmarkdotnet.org/Configs/Diagnosers.htm)

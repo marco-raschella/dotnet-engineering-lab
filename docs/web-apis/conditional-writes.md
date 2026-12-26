@@ -1,6 +1,6 @@
 # Conditional writes and problem details
 
-[ASP.NET Core and Web APIs](README.md) · [Engineering Lab](../../README.md)
+[.NET Engineering Lab](../../README.md)
 
 Two clients read the same booking and both submit a reservation. A strong entity tag identifies the version a client observed. Require `If-Match` on the state-changing request and evaluate the precondition at the same boundary as the write.
 
@@ -21,13 +21,13 @@ The Minimal API exposes `GET /bookings/{id}` and `POST /bookings/{id}`. GET retu
 
 ## Run the lab
 
-In one terminal:
+Start the API in one terminal.
 
 ```bash
 dotnet run --project src/EngineeringLab.Api -- --urls http://127.0.0.1:5080
 ```
 
-In a second terminal:
+Send both writes from a second terminal.
 
 ```bash
 url=http://127.0.0.1:5080/bookings/matinee
@@ -38,12 +38,10 @@ curl -i "$url" -H "If-Match: $tag" -H 'Content-Type: application/json' -d '{"sea
 
 The first POST returns 200 and the second returns 412. See the [integration tests](../../tests/EngineeringLab.IntegrationTests/BookingApiTests.cs).
 
-## Trade-offs and interview discussion
+## Trade-offs and limitations
 
-**Why can two requests pass even when middleware checks the header?** The check and mutation can interleave. A database-backed service normally couples the version predicate and update in a single statement or transaction. Authorization and representation-specific validator policy matter in a real deployment.
+Keep the precondition and mutation together. A database-backed implementation can combine them in one conditional update or transaction. A capacity-only command may use an atomic decrement with a capacity predicate to avoid conflicts caused by unrelated state changes.
 
-**Can a client safely resend the same write with the latest ETag after a timeout?** The first request may have applied. Fetching a new ETag only tells you the current version. To distinguish an intentional second reservation from a retry, use a durable command ID scoped to the client or tenant, validate that the payload matches, and persist the outcome with the mutation.
-
-**What is the cost of checking an ETag?** Header parsing and comparison are small compared with a contended database write in this scenario. The practical cost comes from conflict frequency and additional reads during recovery. For capacity-only commands, an atomic conditional decrement may avoid unnecessary conflicts from unrelated changes.
+A fresh ETag after a timeout cannot reveal whether the first request committed. For commands that must support safe retries, persist a caller-scoped command ID and its outcome with the mutation, and reject reuse with a different payload.
 
 [HTTP semantics and If-Match](https://www.rfc-editor.org/rfc/rfc9110.html#section-13.1.1) · [RFC 6585 and 428](https://www.rfc-editor.org/rfc/rfc6585.html#section-3) · [Minimal API integration tests](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/minimal-apis/test-min-api?view=aspnetcore-10.0)

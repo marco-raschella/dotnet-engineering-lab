@@ -1,6 +1,6 @@
 # Transactional outbox and idempotent consumption
 
-[Distributed systems and microservices](README.md) · [Engineering Lab](../../README.md)
+[.NET Engineering Lab](../../README.md)
 
 A checkout may commit successfully and then crash before publishing `OrderPlaced`. Publishing before commit creates the opposite failure: consumers can see an order that later rolls back. The [PostgreSQL implementation](../../src/EngineeringLab.Messaging/OrderFlow.cs) writes the order and its outbox row in one Read Committed transaction. The order ID doubles as the command and event ID for this single-event model.
 
@@ -41,12 +41,12 @@ unset LAB_POSTGRES LAB_POSTGRES_PASSWORD
 
 The demo prints the absence of a receipt before the relay and the persisted amount afterward. Cleanup removes the demo database volume. Run the [Testcontainers tests](../../tests/EngineeringLab.PostgresTests/OrderFlowTests.cs) separately with `dotnet test tests/EngineeringLab.PostgresTests`. They check retries, both atomic write boundaries and replay after lost acknowledgement.
 
-## Trade-offs and interview discussion
+## Trade-offs and limitations
 
-**Two relays see the same pending row. What keeps the receipt correct?** Both can publish. The database uniqueness constraint on the consumer's inbox serializes the duplicate claim, and the receipt only changes for the successful claim. Per-event deduplication assumes the event ID always identifies the same immutable payload. Applying an effect in an external service requires that service's idempotency support or a separate workflow.
+Two relays can publish the same pending row. The inbox uniqueness constraint makes the receipt change once for that event ID and assumes the ID always identifies the same immutable payload. External side effects require a separate idempotency contract.
 
-**What breaks when traffic increases?** Polling adds query load, a batch adds delivery delay, and a repeatedly failing first event can delay later rows in this implementation. Track the oldest pending row, unexpected duplicate rates and end-to-end projection lag. Add scheduled retries, failure quarantine and claim leases before scaling many relays. `SKIP LOCKED` can help claim work in a short transaction, followed by a lease for long-running delivery. Change-data capture is an alternative with a different operational burden.
+Polling adds query load and a repeatedly failing event can delay later rows. Track oldest pending age and projection lag. Scheduled retries, quarantine and short claim transactions with leases can support multiple relays. Change-data capture shifts the operational cost to connector availability and log retention.
 
-**Is timestamp ordering enough for updates to the same aggregate?** Clock timestamps reflect insertion time, while transactions may commit out of order. Retries and multiple workers also change delivery order. Use an aggregate version and make gap handling, duplicate handling and projection repair explicit.
+Insertion timestamps do not establish commit or delivery order. A stream with multiple updates per order needs an aggregate version and explicit handling of duplicates, gaps and projection repair.
 
 [PostgreSQL INSERT](https://www.postgresql.org/docs/17/sql-insert.html) · [Read Committed isolation](https://www.postgresql.org/docs/17/transaction-iso.html) · [Outbox pattern example](https://learn.microsoft.com/en-us/azure/architecture/databases/guide/transactional-outbox-cosmos) · [PostgreSQL Testcontainers](https://dotnet.testcontainers.org/modules/postgres/)

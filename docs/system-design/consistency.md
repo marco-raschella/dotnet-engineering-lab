@@ -1,6 +1,6 @@
 # Eventual consistency and distributed transactions
 
-[System design and case studies](README.md) · [Engineering Lab](../../README.md)
+[.NET Engineering Lab](../../README.md) · Hypothetical design
 
 Inventory and payment have independent stores. The system should converge to a confirmed order when both succeed, or release inventory and cancel or refund when the order cannot complete. Product design must assign meaning to the pending period and provide a path for unresolved outcomes.
 
@@ -29,8 +29,8 @@ In this model a success transition assumes inventory has atomically confirmed th
 
 An orchestrator provides a durable place to see progress and recover failures. Choreography reduces central coordination but makes end-to-end flow harder to inspect as participants grow. A shared local transaction gives stronger atomicity if the business can colocate the data. Distributed commit can be appropriate with compatible participants and a recovery plan for coordinator and participant failures. External payment or delivery services usually expose their own business operations and timing. Track time in each pending state and age of unresolved compensations.
 
-## Interview discussion
+## Operational limits
 
-**Payment times out. Why can immediate compensation create a second failure?** A response timeout can conceal a successful charge. Releasing inventory can lead to a paid order with no stock. Keep the unknown outcome durable, query or reconcile by the original operation ID, then advance the appropriate state.
+A payment response timeout can conceal a successful charge. Keep the unknown outcome durable and query or reconcile using the original operation ID. If the hold expires during reconciliation, a verified charge can still require a refund.
 
 [Saga pattern](https://learn.microsoft.com/en-us/azure/architecture/patterns/saga) · [Compensating transactions](https://learn.microsoft.com/en-us/azure/architecture/patterns/compensating-transaction)

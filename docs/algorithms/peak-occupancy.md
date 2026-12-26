@@ -1,6 +1,6 @@
 # Peak occupancy with a sweep line
 
-[Algorithms and data structures](README.md) · [Engineering Lab](../../README.md)
+[.NET Engineering Lab](../../README.md)
 
 A hotel needs peak demand for historic stays. With checkout and check-in at the same boundary, model each stay as `[start, end)`. Counting both guests at that instant overestimates the required capacity.
 
@@ -18,12 +18,10 @@ dotnet run --project src/EngineeringLab.Demos -- occupancy
 
 [Core tests](../../tests/EngineeringLab.UnitTests/CoreTests.cs) exercise touching intervals, duplicate stays, extreme timestamps and a deterministic comparison against a direct count.
 
-## Alternatives and interview discussion
+## Trade-offs and limitations
 
-**What changes if arrivals arrive sorted and the input is huge?** Store active departure times in a min-heap. Before adding an arrival, remove departures at or before it. The heap holds at most the peak number of concurrent stays and operations take logarithmic time in that active population. Sorting unsorted arrivals moves cost back into preprocessing.
+For sorted arrivals, a min-heap of active departures avoids materializing every endpoint. Evict departures at or before each arrival. Heap size is bounded by peak occupancy. A difference array is an alternative when timestamps are dense integers over a small range.
 
-**Could we use a difference array?** Yes, for a small dense time domain with integer positions. It trades comparisons for scanning the full time range. Sparse timestamps or high-resolution time favor sorting endpoints or coordinate compression.
-
-**Can the algorithm prevent double-booking in a live API?** It computes a snapshot statistic. Concurrent commands require an atomic constraint or write boundary that owns acceptance. Use the algorithm to estimate demand or validate an offline schedule and keep admission in the [booking design](../system-design/booking.md).
+The result is a historical snapshot. Use it for capacity planning. Live admission requires an atomic write boundary as described in the [booking study](../system-design/booking.md).
 
 [Tuple comparison in .NET](https://learn.microsoft.com/en-us/dotnet/api/system.valuetuple-2.compareto?view=net-10.0) · [List sorting](https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.list-1.sort?view=net-10.0) · [PriorityQueue](https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.priorityqueue-2?view=net-10.0)

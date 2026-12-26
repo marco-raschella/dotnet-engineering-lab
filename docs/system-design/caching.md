@@ -1,6 +1,6 @@
 # Distributed caching
 
-[System design and case studies](README.md) · [Engineering Lab](../../README.md)
+[.NET Engineering Lab](../../README.md) · Hypothetical design
 
 A catalog is read often and updated by a separate write path. Browsing can tolerate a stated staleness budget. Checkout must validate price and availability against the authoritative source. Keys must include the dimensions that change the response, such as tenant, locale and representation version.
 
@@ -16,8 +16,8 @@ A cache outage moves load onto the database. Bound fallback concurrency, give ca
 
 A local cache is cheaper to access and easier to deploy, with independently stale copies across instances. A shared cache improves reuse across replicas at the cost of network latency and a new dependency. Negative caching protects the origin from repeated misses, but needs short TTLs or invalidation when a resource appears.
 
-## Interview discussion
+## Operational limits
 
-**A TTL is ten seconds. Can the team promise that values are at most ten seconds old?** A TTL controls residency after a specific fill. An old replica read or a stalled refill can write stale content later. Bound origin freshness and refill time, propagate versions and account for failure behavior before offering a guarantee.
+A TTL controls residency after a fill. If the refill reads from a lagging replica, or finishes late, the apparent data age can exceed the TTL. A freshness guarantee needs bounds on origin lag and refill duration as well as behavior during failures.
 
 [Cache-aside pattern](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)
