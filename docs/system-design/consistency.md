@@ -6,7 +6,7 @@ Inventory and payment have independent stores. The system should converge to a c
 
 ## Saga and recovery
 
-Persist a workflow row recording each step, its operation ID and the next action. Publish the intent for each step using the same transaction as its workflow state. Inventory creates a hold, payment authorizes using a stable reference, and the workflow either confirms the order or starts compensation. A database can atomically update one service's state and schedule its own follow-up. Cross-service atomicity is replaced by explicit transitions and recovery rules.
+Persist a workflow row recording each step, its operation ID and the next action. Record the intent for each step in an outbox in the same transaction as its workflow state. Inventory creates a hold and the payment provider attempts a charge using a stable operation ID. After payment succeeds, the workflow asks inventory to atomically confirm the still-valid hold.
 
 ```mermaid
 stateDiagram-v2
@@ -14,16 +14,18 @@ stateDiagram-v2
     AwaitingHold --> AwaitingPayment: hold acquired
     AwaitingHold --> Rejected: hold denied
     AwaitingPayment --> PaymentUncertain: deadline exceeded
-    PaymentUncertain --> Confirmed: charge verified and hold valid
-    PaymentUncertain --> Compensating: failure or expired hold confirmed
+    PaymentUncertain --> ConfirmingHold: charge verified
+    PaymentUncertain --> Compensating: charge failure verified
     PaymentUncertain --> NeedsReview: outcome unresolved
-    AwaitingPayment --> Confirmed: payment accepted and hold valid
-    AwaitingPayment --> Compensating: rejection or expired hold
+    AwaitingPayment --> ConfirmingHold: charge succeeded
+    AwaitingPayment --> Compensating: charge rejected
+    ConfirmingHold --> Confirmed: inventory confirms hold
+    ConfirmingHold --> Compensating: inventory confirms hold expired
     Compensating --> Cancelled: required reversals recorded
     Compensating --> NeedsReview: retries exhausted
 ```
 
-In this model a success transition assumes inventory has atomically confirmed the still-valid hold. Compensation is a new business operation. A refund can fail, have a fee or appear later on a statement. Step retries, out-of-order replies and repeated compensation each need stable identities and monotonic state changes. A successful late payment after inventory release needs reconciliation and potentially a refund.
+An inventory timeout leaves the workflow in ConfirmingHold until a retry or status lookup establishes the outcome. A duplicate confirmation returns the recorded result. Use stable operation IDs for retries and apply replies only to their expected workflow step. Compensation releases any remaining hold and refunds a verified charge when inventory cannot confirm. A failed refund stays pending for retry or review.
 
 ## Alternatives and performance
 
@@ -31,6 +33,6 @@ An orchestrator provides a durable place to see progress and recover failures. C
 
 ## Operational limits
 
-A payment response timeout can conceal a successful charge. Keep the unknown outcome durable and query or reconcile using the original operation ID. If the hold expires during reconciliation, a verified charge can still require a refund.
+An expired hold cannot establish whether a timed-out charge failed. Reconcile the charge using the original operation ID before closing the workflow. Keep unresolved operations visible for manual review.
 
 [Saga pattern](https://learn.microsoft.com/en-us/azure/architecture/patterns/saga) · [Compensating transactions](https://learn.microsoft.com/en-us/azure/architecture/patterns/compensating-transaction)

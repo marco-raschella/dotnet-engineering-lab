@@ -24,7 +24,7 @@ bookings.MapGet("/{id}", (string id, BookingStore store, HttpResponse response) 
 
 bookings.MapPost("/{id}", (string id, ReservationRequest request, BookingStore store, HttpContext context) =>
 {
-    if (store.Find(id) is null)
+    if (!store.Contains(id))
     {
         return Results.NotFound();
     }

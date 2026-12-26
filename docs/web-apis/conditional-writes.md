@@ -6,7 +6,7 @@ Two clients read the same booking and both submit a reservation. A strong entity
 
 ## API contract
 
-The Minimal API exposes `GET /bookings/{id}` and `POST /bookings/{id}`. GET returns capacity and reserved seats plus an ETag. POST submits a positive number of seats against that same target. ASP.NET Core binds the route and JSON payload. The handler validates input and headers, then the [store](../../src/EngineeringLab.Api/BookingStore.cs) compares and updates under a per-booking lock. Random opaque tags are replaced on each successful write, including across process lifetimes. The host keeps state in memory and starts with two demonstration bookings.
+The Minimal API exposes `GET /bookings/{id}` and `POST /bookings/{id}`. GET returns capacity and reserved seats plus an ETag. POST submits a positive number of seats against that same target. ASP.NET Core binds the route and JSON payload. The handler validates input and headers, then the [store](../../src/EngineeringLab.Api/BookingStore.cs) compares and updates under a per-booking lock. The store creates an opaque tag when each booking is initialized and replaces it on each successful write. The host keeps state in memory and starts with two demonstration bookings.
 
 | Result | Client interpretation |
 | --- | --- |
@@ -18,6 +18,8 @@ The Minimal API exposes `GET /bookings/{id}` and `POST /bookings/{id}`. GET retu
 | `428 Precondition Required` | Supply an `If-Match` precondition. |
 
 `If-Match: *` checks existence. It deliberately provides no version comparison and remains subject to capacity. Teams that require a specific version for every write can choose a stricter application contract. Weak tags never satisfy strong comparison. In this lab, `AddProblemDetails` and the exception/status middleware provide machine-readable errors with compatible content negotiation. HTTP tests exercise the contract using `WebApplicationFactory`.
+
+See the [booking design](../system-design/booking.md) for holds, expiry and the shared write boundary required by multiple API instances.
 
 ## Run the lab
 

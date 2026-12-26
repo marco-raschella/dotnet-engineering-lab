@@ -11,6 +11,9 @@ internal sealed class BookingStore
         ["evening"] = new(8)
     };
 
+    // Booking IDs are fixed. Checking existence requires no snapshot or per-booking lock.
+    public bool Contains(string id) => _slots.ContainsKey(id);
+
     public BookingSnapshot? Find(string id)
     {
         if (!_slots.TryGetValue(id, out BookingSlot? slot))

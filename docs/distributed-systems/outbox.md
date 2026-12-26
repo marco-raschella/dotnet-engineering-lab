@@ -20,11 +20,13 @@ sequenceDiagram
     R->>P: Mark delivered
 ```
 
+The runnable lab uses a callback and one PostgreSQL instance. The [order processing case study](../system-design/orders.md) adds a broker, independent stores and projection versioning.
+
 ## Transaction and retry mechanics
 
 A repeated command uses `INSERT ... ON CONFLICT DO NOTHING` on the order's primary key. At PostgreSQL Read Committed, a competing insert can lose to a row that was invisible to its statement snapshot. The next statement gets a fresh snapshot and can check the committed amount. Reusing a key for a different amount fails. The example keeps orders indefinitely. A real deduplication retention policy needs to account for client retries and replay.
 
-The relay reads and materializes a bounded batch, closes the reader, calls the publish callback, then marks delivery. The callback is a direct stand-in for transport and runs against a separate set of consumer tables in the same demo database. The consumer inserts its inbox claim and writes the receipt in one SQL statement using a data-modifying CTE. If the effect fails, the claim rolls back. If a broker supplies the callback, it should return only after durable acceptance. A consumer should acknowledge only after durable application of its own effect.
+The relay reads and materializes a bounded batch, closes the reader, calls the publish callback, then marks delivery. The consumer inserts its inbox claim and writes the receipt in one SQL statement using a data-modifying CTE. If the effect fails, the claim rolls back. If a broker supplies the callback, it should return only after durable acceptance. A consumer should acknowledge only after durable application of its own effect.
 
 ## Run the lab
 
