@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+    </PropertyGroup>
+    <ItemGroup>
+        <ProjectReference Include="../EngineeringLab.Core/EngineeringLab.Core.csproj" />
+        <ProjectReference Include="../EngineeringLab.Persistence/EngineeringLab.Persistence.csproj" />
+    </ItemGroup>
+</Project>

@@ -1,0 +1,17 @@
+<Solution>
+  <Folder Name="/benchmarks/">
+    <Project Path="benchmarks/EngineeringLab.Benchmarks/EngineeringLab.Benchmarks.csproj" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/EngineeringLab.Api/EngineeringLab.Api.csproj" />
+    <Project Path="src/EngineeringLab.Core/EngineeringLab.Core.csproj" />
+    <Project Path="src/EngineeringLab.Demos/EngineeringLab.Demos.csproj" />
+    <Project Path="src/EngineeringLab.Messaging/EngineeringLab.Messaging.csproj" />
+    <Project Path="src/EngineeringLab.Persistence/EngineeringLab.Persistence.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/EngineeringLab.IntegrationTests/EngineeringLab.IntegrationTests.csproj" />
+    <Project Path="tests/EngineeringLab.PostgresTests/EngineeringLab.PostgresTests.csproj" />
+    <Project Path="tests/EngineeringLab.UnitTests/EngineeringLab.UnitTests.csproj" />
+  </Folder>
+</Solution>
